@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AYOUB’S SHOP — Product Catalog</title>
+  <style>
+    :root{
+      --bg:#f4f1ed; --panel:#fff; --ink:#1f1f1f; --muted:#666;
+      --brand:#6b4c3b; --line:rgba(0,0,0,.12);
+      --shadow:0 18px 40px rgba(0,0,0,.10); --radius:18px;
+      --good: rgba(17,17,17,.92);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      color:var(--ink);
+      background: radial-gradient(1200px 600px at 20% 0%, rgba(107,76,59,.12), transparent 60%),
+                  radial-gradient(900px 500px at 80% 20%, rgba(107,76,59,.10), transparent 55%),
+                  var(--bg);
+    }
+    .wrap{max-width:1200px;margin:0 auto;padding:18px}
+    .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .leftbar{display:flex;align-items:center;gap:12px}
+    .shop{font-weight:900;letter-spacing:.6px;text-transform:uppercase;font-size:14px;opacity:.85}
+
+    /* Cart icon */
+    .cartBtn{
+      display:inline-flex;align-items:center;gap:10px;
+      border:1px solid var(--line);
+      background: rgba(255,255,255,.85);
+      padding:10px 12px;
+      border-radius: 999px;
+      cursor:pointer;
+      box-shadow: 0 10px 22px rgba(0,0,0,.06);
+      transition: transform .15s ease, border-color .15s ease;
+      user-select:none;
+    }
+    .cartBtn:hover{transform: translateY(-1px);border-color: rgba(107,76,59,.35)}
+    .cartIcon{width:18px;height:18px;display:block}
+    .cartCount{
+      min-width:22px;height:22px;border-radius:999px;
+      background: var(--good);
+      color:#fff;
+      font-size:12px;
+      display:flex;align-items:center;justify-content:center;
+      padding:0 7px;
+      font-weight:800;
+    }
+
+    .dots{display:flex;gap:8px}
+    .dot{width:10px;height:10px;border-radius:50%;background:#111;opacity:.85}
+
+    .grid{margin-top:16px;display:grid;grid-template-columns:repeat(12,1fr);gap:14px}
+
+    .card{
+      grid-column:span 4;border:1px solid var(--line);border-radius:var(--radius);
+      background:rgba(255,255,255,.85);overflow:hidden;
+      box-shadow:0 10px 22px rgba(0,0,0,.08);
+      transition:transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+      opacity:0;transform:translateY(10px)
+    }
+    .card.show{opacity:1;transform:translateY(0);transition:opacity .35s ease, transform .35s ease}
+    .card:hover{transform:translateY(-3px);box-shadow:0 18px 36px rgba(0,0,0,.12);border-color:rgba(107,76,59,.35)}
+    .thumb{height:210px;background:linear-gradient(135deg, rgba(107,76,59,.15), rgba(0,0,0,.02));
+      display:flex;align-items:center;justify-content:center;position:relative}
+    .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+
+    .content{padding:14px 14px 16px}
+    .name{margin:0;font-size:13px;font-weight:950;letter-spacing:.7px;text-transform:uppercase}
+    .meta{margin:8px 0 0;color:var(--muted);font-size:12.5px;line-height:1.6}
+
+    .actions{margin-top:12px;display:flex;gap:10px;align-items:center;justify-content:space-between}
+    .btn{
+      border:1px solid var(--line);
+      background: rgba(255,255,255,.8);
+      padding:10px 12px;
+      border-radius: 14px;
+      cursor:pointer;
+      font-weight:850;
+      font-size:12px;
+      letter-spacing:.3px;
+      transition: transform .15s ease, border-color .15s ease, background .15s ease;
+      display:inline-flex;align-items:center;gap:8px;
+    }
+    .btn:hover{transform: translateY(-1px);border-color: rgba(107,76,59,.35)}
+    .btnPrimary{
+      background: rgba(17,17,17,.92);
+      color:#fff;
+      border-color: rgba(17,17,17,.2);
+    }
+    .btnPrimary:hover{border-color: rgba(17,17,17,.65)}
+
+    /* Cart Drawer (modal) */
+    .overlay{
+      position:fixed; inset:0;
+      background: rgba(0,0,0,.35);
+      display:none;
+      align-items:flex-end;
+      justify-content:center;
+      padding:18px;
+      z-index: 1000;
+    }
+    .overlay.open{display:flex}
+    .drawer{
+      width:min(820px, 100%);
+      background: rgba(255,255,255,.96);
+      border:1px solid rgba(255,255,255,.35);
+      border-radius: 22px;
+      box-shadow: 0 30px 80px rgba(0,0,0,.22);
+      overflow:hidden;
+    }
+    .drawerHead{
+      padding:14px 16px;
+      display:flex;align-items:center;justify-content:space-between;gap:10px;
+      border-bottom:1px solid var(--line);
+    }
+    .drawerTitle{font-weight:950;letter-spacing:.5px;text-transform:uppercase;font-size:13px}
+    .closeBtn{
+      border:1px solid var(--line);
+      background: rgba(255,255,255,.9);
+      border-radius: 12px;
+      cursor:pointer;
+      padding:10px 12px;
+      font-weight:900;
+    }
+    .drawerBody{padding:14px 16px}
+    .cartList{display:flex;flex-direction:column;gap:10px}
+    .cartItem{
+      border:1px solid var(--line);
+      border-radius: 16px;
+      background: rgba(255,255,255,.8);
+      padding:12px;
+      display:flex;
+      gap:12px;
+      align-items:center;
+      justify-content:space-between;
+    }
+    .ciLeft{display:flex;gap:12px;align-items:center}
+    .ciThumb{width:56px;height:56px;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+    .ciThumb img{width:100%;height:100%;object-fit:cover;display:block}
+    .ciName{font-weight:950;text-transform:uppercase;font-size:12px;letter-spacing:.4px}
+    .ciCat{color:var(--muted);font-size:12px;margin-top:3px}
+    .qtyWrap{display:flex;align-items:center;gap:8px}
+    .qtyBtn{
+      width:36px;height:36px;border-radius:12px;
+      border:1px solid var(--line);
+      background: rgba(255,255,255,.9);
+      cursor:pointer;
+      font-weight:950;
+      font-size:16px;
+    }
+    .qty{min-width:32px;text-align:center;font-weight:950;font-size:13px;padding:0 6px}
+    .drawerFoot{
+      padding:14px 16px;
+      border-top:1px solid var(--line);
+      display:flex;
+      gap:10px;
+      align-items:center;
+      justify-content:space-between;
+      flex-wrap:wrap;
+    }
+    .small{color:var(--muted);font-size:12px;line-height:1.5;max-width:520px}
+
+    @media (max-width:980px){.card{grid-column:span 6}}
+    @media (max-width:560px){
+      .card{grid-column:span 12}.thumb{height:190px}
+      .overlay{align-items:stretch}
+      .drawer{border-radius:18px}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="leftbar">
+        <div class="shop">AYOUB’S SHOP</div>
+
+        <button class="cartBtn" id="openCart" title="Open Cart">
+          <svg class="cartIcon" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="9" cy="21" r="1"></circle>
+            <circle cx="20" cy="21" r="1"></circle>
+            <path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"></path>
+          </svg>
+          <span>Cart</span>
+          <span class="cartCount" id="cartCount">0</span>
+        </button>
+      </div>
+
+      <div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+    </div>
+
+    <main>
+      <div class="grid" id="grid"></div>
+    </main>
+  </div>
+
+  <!-- Cart Drawer -->
+  <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-label="Cart">
+    <div class="drawer">
+      <div class="drawerHead">
+        <div class="drawerTitle">Shopping Cart</div>
+        <button class="closeBtn" id="closeCart">Close</button>
+      </div>
+
+      <div class="drawerBody">
+        <div class="cartList" id="cartList"></div>
+        <div class="small" id="emptyNote" style="display:none;margin-top:10px;">
+          السلة فارغة. أضف المنتجات ثم أرسل الطلب.
+        </div>
+      </div>
+
+      <div class="drawerFoot">
+        <div class="small" id="orderPreview"></div>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+          <button class="btn" id="clearCart">Clear</button>
+          <button class="btn btnPrimary" id="sendOrder">Send Order (WhatsApp)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const WHATSAPP_NUMBER = "+212771501066";
+
+    const products = [
+      { id:"winter-sweater", name:"WINTER SWEATER", category:"Clothing", img: "./images/0.png" },
+      { id:"lined-winter-pants", name:"HIGH NECK T-SHIRT", category:"Clothing", img: "./images/1.png" },
+      { id:"high-neck", name:"GIRL’S WINTER OUTFIT", category:"Clothing", img: "./images/2.png" },
+      { id:"warm-sweat-pants", name:"LINED WINTER PANTS", category:"Clothing", img: "./images/3.png" },
+      { id:"girls-winter-outfit", name:"WARM SWEAT PANTS", category:"Kids", img: "./images/4.png" },
+      { id:"toddler-set", name:"TODDLER SET", category:"Kids", img: "./images/5.png" },
+
+      { id:"one-piece-sweater", name:"ONE PIECE SWEATER", category:"Outerwear", img: "./images/6.png" },
+      { id:"mens-winter-jacket", name:"PADDED WINTER JACKET", category:"Outerwear", img: "./images/7.png" },
+      { id:"padded-winter-jacket", name:"WOMEN’S WINTER TIGHTS", category:"Outerwear", img: "./images/8.png" },
+      { id:"padder-winter-sweater", name:"MEN’S WINTER JACKET", category:"Outerwear", img: "./images/9.png" },
+      { id:"womens-winter-tights", name:"PADDER WINTER SWEATER", category:"Accessories", img: "./images/10.png" },
+      { id:"multifunctional-mask", name:"MULTIFUNCTIONAL MASK", category:"Accessories", img: "./images/11.png" },
+
+      { id:"chaussure-sportive", name:"CHAUSSURE SPORTIVE", category:"Shoes", img: "./images/12.png" },
+      { id:"modele-sportif", name:"MODÈLE CONFORTABLE", category:"Shoes", img: "./images/13.png" },
+      { id:"modele-confortable", name:"CHAUSSURE CASUAL", category:"Shoes", img: "./images/14.png" },
+      { id:"sneaker-moderne", name:"MODÈLE SPORTIF", category:"Shoes", img: "./images/15.png" },
+      { id:"chaussure-casual", name:"SNEAKER MODERNE", category:"Shoes", img: "./images/16.png" },
+      { id:"chaussure-robuste", name:"CHAUSSURE ROBUSTE", category:"Shoes", img: "./images/17.png" },
+    ];
+
+    const cart = JSON.parse(localStorage.getItem("ayoub_cart") || "{}");
+
+    const grid = document.getElementById("grid");
+    const cartCount = document.getElementById("cartCount");
+
+    const overlay = document.getElementById("overlay");
+    const cartList = document.getElementById("cartList");
+    const emptyNote = document.getElementById("emptyNote");
+    const orderPreview = document.getElementById("orderPreview");
+
+    function saveCart(){
+      localStorage.setItem("ayoub_cart", JSON.stringify(cart));
+      updateCartCount();
+    }
+
+    function updateCartCount(){
+      const total = Object.values(cart).reduce((a,b)=>a+b,0);
+      cartCount.textContent = String(total);
+    }
+
+    function addToCart(productId){
+      cart[productId] = (cart[productId] || 0) + 1;
+      saveCart();
+      const btn = document.querySelector(`[data-add="${productId}"]`);
+      if(btn){
+        const old = btn.textContent;
+        btn.textContent = "Added ✓";
+        setTimeout(()=>btn.textContent = old, 600);
+      }
+    }
+
+    function cardTemplate(p){
+      const el = document.createElement("article");
+      el.className = "card";
+      el.innerHTML = `
+        <div class="thumb">
+          <img src="${p.img}" alt="${p.name}" loading="lazy"/>
+        </div>
+        <div class="content">
+          <h3 class="name">${p.name}</h3>
+          <div class="meta">Category: <b>${p.category}</b></div>
+          <div class="actions">
+            <button class="btn btnPrimary" data-add="${p.id}">Add to Cart</button>
+            <button class="btn" data-viewcart="1">View Cart</button>
+          </div>
+        </div>
+      `;
+      return el;
+    }
+
+    function render(){
+      grid.innerHTML = "";
+
+      products.forEach((p,i)=>{
+        const c = cardTemplate(p);
+        grid.appendChild(c);
+        setTimeout(()=>c.classList.add("show"), 40 + i*35);
+      });
+    }
+
+    function openCart(){
+      renderCart();
+      overlay.classList.add("open");
+    }
+    function closeCart(){
+      overlay.classList.remove("open");
+    }
+
+    function setQty(productId, qty){
+      if(qty <= 0) delete cart[productId];
+      else cart[productId] = qty;
+      saveCart();
+      renderCart();
+    }
+
+    function getCartItems(){
+      return Object.entries(cart)
+        .map(([id, qty]) => {
+          const p = products.find(x => x.id === id);
+          return p ? { ...p, qty } : null;
+        })
+        .filter(Boolean);
+    }
+
+    function buildOrderMessage(items){
+      const lines = [];
+      lines.push("🛒 New Order — AYOUB’S SHOP");
+      lines.push("");
+      lines.push("Items:");
+      items.forEach((it, idx) => {
+        lines.push(`${idx+1}) ${it.name} — Qty: ${it.qty}`);
+      });
+      const total = items.reduce((a,b)=>a+b.qty,0);
+      lines.push("");
+      lines.push(`Total items: ${total}`);
+      lines.push("");
+      lines.push("Customer info:");
+      lines.push("- Name: ");
+      lines.push("- Phone: ");
+      lines.push("- Address/City: ");
+      lines.push("");
+      lines.push("✅ Please confirm availability & delivery.");
+      return lines.join("\n");
+    }
+
+    function renderCart(){
+      const items = getCartItems();
+      cartList.innerHTML = "";
+
+      if(items.length === 0){
+        emptyNote.style.display = "block";
+        orderPreview.textContent = "No items in cart.";
+      } else {
+        emptyNote.style.display = "none";
+        const msg = buildOrderMessage(items);
+        orderPreview.textContent = msg;
+      }
+
+      items.forEach(it=>{
+        const row = document.createElement("div");
+        row.className = "cartItem";
+        row.innerHTML = `
+          <div class="ciLeft">
+            <div class="ciThumb"><img src="${it.img}" alt="${it.name}"/></div>
+            <div>
+              <div class="ciName">${it.name}</div>
+              <div class="ciCat">${it.category}</div>
+            </div>
+          </div>
+          <div class="qtyWrap">
+            <button class="qtyBtn" data-minus="${it.id}">−</button>
+            <div class="qty">${it.qty}</div>
+            <button class="qtyBtn" data-plus="${it.id}">+</button>
+            <button class="qtyBtn" title="Remove" data-remove="${it.id}">✕</button>
+          </div>
+        `;
+        cartList.appendChild(row);
+      });
+    }
+
+    document.addEventListener("click", (e)=>{
+      const addId = e.target?.getAttribute?.("data-add");
+      if(addId){ addToCart(addId); return; }
+
+      const viewCart = e.target?.getAttribute?.("data-viewcart");
+      if(viewCart){ openCart(); return; }
+
+      const plusId = e.target?.getAttribute?.("data-plus");
+      if(plusId){ setQty(plusId, (cart[plusId]||0) + 1); return; }
+
+      const minusId = e.target?.getAttribute?.("data-minus");
+      if(minusId){ setQty(minusId, (cart[minusId]||0) - 1); return; }
+
+      const rmId = e.target?.getAttribute?.("data-remove");
+      if(rmId){ setQty(rmId, 0); return; }
+    });
+
+    document.getElementById("openCart").addEventListener("click", openCart);
+    document.getElementById("closeCart").addEventListener("click", closeCart);
+
+    overlay.addEventListener("click", (e)=>{
+      if(e.target === overlay) closeCart();
+    });
+
+    document.getElementById("clearCart").addEventListener("click", ()=>{
+      for(const k of Object.keys(cart)) delete cart[k];
+      saveCart();
+      renderCart();
+    });
+
+    document.getElementById("sendOrder").addEventListener("click", ()=>{
+      const items = getCartItems();
+      if(items.length === 0){
+        alert("Cart is empty.");
+        return;
+      }
+      const msg = buildOrderMessage(items);
+      const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
+      window.open(url, "_blank");
+    });
+
+    // Init
+    updateCartCount();
+    render();
+  </script>
+</body>
+</html>
